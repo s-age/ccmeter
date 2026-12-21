@@ -59,7 +59,7 @@ final class UsageRepository: UsageRepositoryProtocol, Sendable {
         )
     }
 
-    private static let iso8601Formatter: ISO8601DateFormatter = {
+    private static let iso8601FormatterWithFractionalSeconds: ISO8601DateFormatter = {
         let formatter = ISO8601DateFormatter()
         formatter.formatOptions = [
             .withInternetDateTime,
@@ -68,7 +68,14 @@ final class UsageRepository: UsageRepositoryProtocol, Sendable {
         return formatter
     }()
 
+    private static let iso8601FormatterWithoutFractionalSeconds: ISO8601DateFormatter = {
+        let formatter = ISO8601DateFormatter()
+        formatter.formatOptions = [.withInternetDateTime]
+        return formatter
+    }()
+
     private static func parseISO8601(_ string: String) -> Date? {
-        iso8601Formatter.date(from: string)
+        iso8601FormatterWithFractionalSeconds.date(from: string)
+            ?? iso8601FormatterWithoutFractionalSeconds.date(from: string)
     }
 }
