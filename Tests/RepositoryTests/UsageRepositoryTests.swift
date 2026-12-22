@@ -106,6 +106,33 @@ struct UsageRepositoryTests {
         #expect(usage.fiveHour == nil)
     }
 
+    @Test("fetch accepts resets_at without fractional seconds")
+    func fetch_resetsAtWithoutFractionalSeconds_mapsAllFields() async throws {
+        mockDataSource.result = .success(
+            UsageResponseDTO(
+                fiveHour: RateLimitDTO(utilization: 1.0, resetsAt: "2026-12-19T03:20:00+00:00"),
+                sevenDay: RateLimitDTO(utilization: 53.0, resetsAt: "2026-12-23T02:00:00+00:00"),
+                limits: [
+                    LimitDTO(
+                        kind: "weekly_scoped",
+                        percent: 99,
+                        resetsAt: "2026-12-23T02:00:00+00:00",
+                        scope: LimitScopeDTO(model: LimitModelScopeDTO(displayName: "Fable")),
+                        isActive: true
+                    )
+                ]
+            )
+        )
+
+        let usage = try await sut.fetch(accessToken: "token")
+
+        #expect(usage.fiveHour?.utilization == 1.0)
+        #expect(usage.fiveHour?.resetsAt == Date(timeIntervalSince1970: 1_797_650_400))
+        #expect(usage.sevenDay?.utilization == 53.0)
+        #expect(usage.sevenDayModel?.modelName == "Fable")
+        #expect(usage.sevenDayModel?.rateLimit.utilization == 99.0)
+    }
+
     @Test("fetch with invalid date string maps to nil RateLimit")
     func fetch_invalidDate_mapsToNil() async throws {
         mockDataSource.result = .success(
